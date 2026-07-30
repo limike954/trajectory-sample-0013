@@ -1,0 +1,40 @@
+name: Maven Build
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'website/**'
+  pull_request:
+    branches: [ main ]
+    paths-ignore:
+      - 'website/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  build-on-ubuntu:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 with Maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version:  21
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn -B package --file pom.xml
+
+      - name: Run tests
+        run: mvn test
+
+      - name: List environment variables
+        if: runner.debug == '1'  # ← Seulement en mode debug
+        run: env
